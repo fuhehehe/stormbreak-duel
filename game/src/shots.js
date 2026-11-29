@@ -10,8 +10,8 @@ export function applyShot(g, n) {
     // Title screen: both fighters idle, facing off in the centre gap
     // between the two control cards.
     g.state = 'title';
-    a.reset(560, 1);
-    b.reset(720, -1);
+    a.reset(540, 1);
+    b.reset(740, -1);
     return;
   }
 
@@ -20,7 +20,7 @@ export function applyShot(g, n) {
     g.state = 'fight';
     g.round = 1;
     g.timerFrames = 47 * 60;
-    a.reset(560, 1);
+    a.reset(600, 1);
     b.reset(700, -1);
     a.health = 82;
     b.health = 64;
@@ -38,14 +38,16 @@ export function applyShot(g, n) {
     b.flash = 3;
     b.lastHitBy = 3;
     g.particles = [];
-    for (let i = 0; i < 12; i++) {
-      const ang = (i * Math.PI) / 6;
+    for (let i = 0; i < 18; i++) {
+      const ang = (i * Math.PI) / 9;
       g.particles.push({
-        x: 663, y: 514, vx: Math.cos(ang) * 4, vy: Math.sin(ang) * 4,
+        x: 658, y: 489, vx: Math.cos(ang) * 4, vy: Math.sin(ang) * 4,
         life: 20, maxLife: 24, kind: 'spark',
-        color: ['#ffd23f', '#ff7a2f', '#ffffff'][i % 3], size: 14, seed: ang,
+        color: ['#ffd23f', '#ff7a2f', '#ffffff'][i % 3], size: 20, seed: ang,
       });
     }
+    // Damage number floating above the impact, next to the 2 HITS! callout.
+    g.popups = [{ x: 658, y: 419, text: '-5', color: '#ffffff', life: 40, maxLife: 40 }];
     return;
   }
 
@@ -71,19 +73,19 @@ export function applyShot(g, n) {
     a.stateT = 10;
     a.lastHitBy = 7;
     g.particles = [
-      { x: 700, y: 618, vx: 0, vy: 0, life: 20, maxLife: 22, kind: 'ring', color: '#ffd23f', size: 60, seed: 0 },
+      { x: 700, y: 618, vx: 0, vy: 0, life: 20, maxLife: 22, kind: 'ring', color: '#ffd23f', size: 90, seed: 0 },
     ];
-    for (let i = 0; i < 8; i++) {
-      const ang = (i * Math.PI) / 4;
+    for (let i = 0; i < 14; i++) {
+      const ang = (i * Math.PI) / 7;
       g.particles.push({
-        x: 610, y: 514, vx: Math.cos(ang) * 3, vy: Math.sin(ang) * 3,
+        x: 606, y: 500, vx: Math.cos(ang) * 3, vy: Math.sin(ang) * 3,
         life: 18, maxLife: 24, kind: 'spark',
-        color: ['#b9fff6', '#7fd8ff'][i % 2], size: 12, seed: ang,
+        color: ['#b9fff6', '#7fd8ff'][i % 2], size: 14, seed: ang,
       });
     }
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 8; i++) {
       g.particles.push({
-        x: 700 + (i - 3) * 26, y: 616, vx: (i - 3) * 0.4, vy: -1.5,
+        x: 700 + (i - 4) * 26, y: 616, vx: (i - 4) * 0.4, vy: -1.5,
         life: 16, maxLife: 16, kind: 'dust', color: '#8d8578', size: 5, seed: 0,
       });
     }
@@ -107,5 +109,12 @@ export function applyShot(g, n) {
   b.state = 'win';
   g.winnerIndex = 1;
   g.banner = null;
+  // Dust kicked up where Vera fell.
   g.particles = [];
+  for (let i = 0; i < 8; i++) {
+    g.particles.push({
+      x: 520 + (i - 4) * 24, y: 614, vx: (i - 4) * 0.5, vy: -1.6,
+      life: 16, maxLife: 16, kind: 'dust', color: '#8d8578', size: 6, seed: 0,
+    });
+  }
 }

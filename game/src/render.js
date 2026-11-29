@@ -69,13 +69,15 @@ function drawStage(ctx, t) {
   sky.addColorStop(1, '#e8734a');
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, VIEW.W, VIEW.GROUND_Y + 2);
-  // Low sun with glow.
+  // Low sun: a tight bright core inside a warm middle ring, so it reads
+  // as a sunset instead of a flat pale disc.
   const glow = ctx.createRadialGradient(1050, 150, 10, 1050, 150, 190);
-  glow.addColorStop(0, 'rgba(255,217,160,0.85)');
-  glow.addColorStop(1, 'rgba(255,217,160,0)');
+  glow.addColorStop(0, 'rgba(255,207,122,0.45)');
+  glow.addColorStop(1, 'rgba(255,207,122,0)');
   ctx.fillStyle = glow;
   ctx.fillRect(830, -70, 440, 440);
-  circle(ctx, 1050, 150, 52, '#ffd9a0');
+  circle(ctx, 1050, 150, 64, '#ffcf7a');
+  circle(ctx, 1050, 150, 40, '#fff3d0');
   // Far mountains.
   poly(ctx, [[0, 520], [180, 380], [330, 500], [520, 360], [700, 510], [900, 400], [1080, 505], [1280, 420], [1280, 620], [0, 620]], '#3a1f4d');
   poly(ctx, [[0, 560], [240, 470], [470, 560], [760, 460], [1020, 560], [1280, 480], [1280, 620], [0, 620]], '#2a1638');
@@ -90,15 +92,24 @@ function drawStage(ctx, t) {
     poly(ctx, [[px - 4, 282], [px + fl * 0.5, 264], [px + 4, 282]], '#ffe08a');
     circle(ctx, px, 286, 6, '#7a5a34');
   }
-  // Crowd silhouettes along the back wall.
-  ctx.fillStyle = 'rgba(16,10,28,0.55)';
+  // Crowd along the back wall: seated figures at two heights, so the
+  // row reads as people instead of a line of dark blobs.
   for (let i = 0; i < 26; i++) {
     const cx = 30 + i * 48 + Math.sin(t * 0.05 + i * 1.7) * 2;
     const bob = Math.sin(t * 0.12 + i * 2.3) * 2;
+    const tall = i % 2 === 0;
+    ctx.fillStyle = 'rgba(36,26,56,0.8)';
     ctx.beginPath();
-    ctx.arc(cx, 596 + bob, 13, 0, Math.PI * 2);
+    ctx.arc(cx, (tall ? 590 : 598) + bob, tall ? 12 : 10, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillRect(cx - 16, 604 + bob, 32, 16);
+    // Shoulders: a trapezoid wider than the head.
+    ctx.beginPath();
+    ctx.moveTo(cx - 17, 616 + bob);
+    ctx.lineTo(cx - 11, (tall ? 600 : 606) + bob);
+    ctx.lineTo(cx + 11, (tall ? 600 : 606) + bob);
+    ctx.lineTo(cx + 17, 616 + bob);
+    ctx.closePath();
+    ctx.fill();
   }
   // Stone floor.
   ctx.fillStyle = '#3a3348';
@@ -144,6 +155,9 @@ function drawLance(ctx, f, pose) {
     ctx.moveTo(hx, hy);
     ctx.lineTo(tipX, tipY);
     ctx.stroke();
+    // Bright cyan point on the spear tip while the weapon is charged.
+    circle(ctx, tipX, tipY, 6, '#b9fff6');
+    circle(ctx, tipX, tipY, 3, '#ffffff');
   }
 }
 
@@ -161,6 +175,9 @@ function drawMaul(ctx, f, pose) {
   ctx.rotate(ang);
   rr(ctx, -8, -26, 34, 52, 8, '#8d8578');
   rr(ctx, -8, -26, 34, 12, 6, '#a89e8c');
+  // Stone cracks across the maul head.
+  line(ctx, -2, -20, 10, 2, 2, '#6b6257');
+  line(ctx, 18, -24, 12, 20, 2, '#6b6257');
   ctx.restore();
 }
 
@@ -192,6 +209,12 @@ function poseFor(f, t) {
         p.weaponAngle = total < 12 ? -2.2 : 0.7;
         p.lean = 0.3;
         p.legSpread = 24;
+      } else if (kind === 'air') {
+        // Overhead chop: weapon points down-forward, body leans in.
+        p.weaponAngle = 0.9;
+        p.lean = 0.25;
+        p.legSpread = 18;
+        p.crouch = 4;
       } else {
         p.weaponAngle = 0.0;
         p.lean = 0.35;
@@ -242,6 +265,10 @@ function drawFighter(ctx, f, t) {
   ctx.save();
   ctx.translate(f.x, f.y);
   ctx.scale(f.facing, 1);
+  // Scale the whole figure up from the v2 base height (152). The scale
+  // centre is the feet, so they stay planted on the ground.
+  const s = f.h / 152;
+  ctx.scale(s, s);
   if (f.state === 'ko') {
     ctx.rotate(1.35);
     ctx.translate(0, -6);
@@ -267,6 +294,11 @@ function drawFighter(ctx, f, t) {
     line(ctx, 0, hipY, -spread + step, 0, 11, legColor);
     line(ctx, 0, hipY, spread - step, 0, 11, legColor);
   }
+  // Boots: a small block at the end of each standing leg.
+  if (f.state !== 'ko' && f.onGround) {
+    rr(ctx, -spread + step - 7, -8, 16, 8, 2, isVera ? '#d8c8b0' : '#5d3a1c');
+    rr(ctx, spread - step - 9, -8, 16, 8, 2, isVera ? '#d8c8b0' : '#5d3a1c');
+  }
 
   // Torso, leaning with the pose.
   ctx.save();
@@ -274,16 +306,26 @@ function drawFighter(ctx, f, t) {
   ctx.rotate(lean);
   ctx.translate(0, -(shoulderY + 24));
   if (isVera) {
+    // Cape: flows back from the shoulders, rippling with the headband.
+    const capeWave = Math.sin(t * 0.15) * 6;
+    poly(ctx, [[-14, shoulderY + 2], [-20, shoulderY + 10], [-46, hipY - 8 + capeWave], [-40, hipY + 4], [-16, hipY - 2]], d.dark);
     poly(ctx, [[-16, hipY], [16, hipY], [20, shoulderY + 8], [-20, shoulderY + 8]], d.color);
     poly(ctx, [[-16, hipY], [16, hipY], [15, hipY - 12], [-15, hipY - 12]], d.light);
     // Sash.
     line(ctx, -17, hipY - 4, 17, hipY - 4, 5, '#ffd23f');
   } else {
     rr(ctx, -30, shoulderY - 2, 60, hipY - shoulderY + 4, 12, d.color);
+    // Belt with a copper buckle.
     rr(ctx, -30, hipY - 14, 60, 12, 5, '#5d3a1c');
-    // Shoulder pads.
-    circle(ctx, -26, shoulderY + 6, 15, '#8d8578');
-    circle(ctx, 26, shoulderY + 6, 15, '#8d8578');
+    rr(ctx, -6, hipY - 15, 12, 14, 2, '#c98a3d');
+    // Shoulder pads, bigger than before.
+    circle(ctx, -28, shoulderY + 4, 19, '#8d8578');
+    circle(ctx, 28, shoulderY + 4, 19, '#8d8578');
+    circle(ctx, -28, shoulderY + 4, 12, '#a89e8c');
+    circle(ctx, 28, shoulderY + 4, 12, '#a89e8c');
+    // Knee pads on the standing legs.
+    circle(ctx, -spread * 0.5, hipY / 2, 7, '#8d8578');
+    circle(ctx, spread * 0.5, hipY / 2, 7, '#8d8578');
   }
   ctx.restore();
 
@@ -322,8 +364,10 @@ function drawFighter(ctx, f, t) {
       ctx.stroke();
     }
   } else {
-    // Dropped weapon beside the fallen fighter, resting on the ground.
-    line(ctx, 12, 14, 66, 22, 4, '#c8ccd4');
+    // Dropped weapon beside the fallen fighter. It is drawn pointing up
+    // in local space so that, after the body's 77-degree fall rotation,
+    // it lies flat along the ground instead of poking through the floor.
+    line(ctx, 10, 8, 28, -58, 6, '#c8ccd4');
   }
   ctx.restore();
 
@@ -423,11 +467,56 @@ function healthBar(ctx, x, y, w, h, frac, ghostFrac, color, dark, flip) {
   ctx.stroke();
 }
 
+function drawPortrait(ctx, def, x, y, r) {
+  const isVera = def.id === 'vera';
+  // Round badge in the fighter's colour.
+  ctx.fillStyle = def.color;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#0c0a14';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.stroke();
+  // Simple face: skin, hair, headband.
+  ctx.fillStyle = def.skin;
+  ctx.beginPath();
+  ctx.arc(x, y + 2, r * 0.55, 0, Math.PI * 2);
+  ctx.fill();
+  if (isVera) {
+    ctx.fillStyle = def.hair;
+    ctx.beginPath();
+    ctx.arc(x, y - r * 0.28, r * 0.55, Math.PI, 0);
+    ctx.fill();
+    ctx.fillStyle = def.dark;
+    ctx.fillRect(x - r * 0.55, y - r * 0.32, r * 1.1, r * 0.16);
+  } else {
+    ctx.fillStyle = def.hair;
+    ctx.beginPath();
+    ctx.arc(x, y - r * 0.3, r * 0.55, Math.PI, 0);
+    ctx.fill();
+    ctx.fillStyle = '#6b4a2f';
+    ctx.beginPath();
+    ctx.moveTo(x - r * 0.4, y + r * 0.3);
+    ctx.lineTo(x + r * 0.4, y + r * 0.3);
+    ctx.lineTo(x + r * 0.15, y + r * 0.62);
+    ctx.lineTo(x - r * 0.15, y + r * 0.62);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#ffd23f';
+    ctx.fillRect(x - r * 0.55, y - r * 0.38, r * 1.1, r * 0.16);
+  }
+}
+
 function drawHUD(ctx, g) {
   const [a, b] = g.fighters;
   // Health bars.
   healthBar(ctx, 40, 34, 520, 22, a.health / 100, g.ghost[0] / 100, a.def.color, a.def.dark, false);
   healthBar(ctx, 720, 34, 520, 22, b.health / 100, g.ghost[1] / 100, b.def.color, b.def.dark, true);
+  // Portraits on top of the bars, at the inner ends.
+  drawPortrait(ctx, a.def, 66, 45, 15);
+  drawPortrait(ctx, b.def, 1214, 45, 15);
   text(ctx, `${a.name} — ${a.def.epithet}`, 40, 20, 15, '#ffffff', 'left');
   text(ctx, `${b.name} — ${b.def.epithet}`, 1240, 20, 15, '#ffffff', 'right');
   // Round pips.
@@ -503,7 +592,7 @@ function drawTitle(ctx, g) {
   // facing off in the centre of the stage.
   for (const [x, title, lines, color] of [
     [190, 'PLAYER 1 — VERA', ['Move  A / D', 'Jump  W', 'Block  S', 'Light  F', 'Heavy  G', 'Special  H'], '#2fd8cf'],
-    [1090, 'PLAYER 2 — GROM', ['Move  ← / →', 'Jump  ↑', 'Block  ↓', 'Light  ,', 'Heavy  .', 'Special  /'], '#ff7a2f'],
+    [1090, 'PLAYER 2 — GROM', ['Move  LEFT / RIGHT', 'Jump  UP', 'Block  DOWN', 'Light  ,', 'Heavy  .', 'Special  /'], '#ff7a2f'],
   ]) {
     ctx.fillStyle = 'rgba(12,10,20,0.72)';
     ctx.fillRect(x - 150, 380, 300, 200);
@@ -543,6 +632,11 @@ export function drawGame(ctx, g) {
   for (const f of g.fighters) drawFighter(ctx, f, g.time);
   drawParticles(ctx, g);
   ctx.restore();
+  // Special-hit flash: a brief full-screen white wash.
+  if (g.flashT > 0) {
+    ctx.fillStyle = `rgba(255,255,255,${0.12 * (g.flashT / 6)})`;
+    ctx.fillRect(0, 0, VIEW.W, VIEW.H);
+  }
   if (g.state !== 'title') drawHUD(ctx, g);
   if (g.state === 'title') {
     drawTitle(ctx, g);

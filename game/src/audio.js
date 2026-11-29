@@ -93,6 +93,13 @@ export class SoundBank {
     this.tone(880, 0.3, 'sine', 0.22);
     this.tone(1318, 0.45, 'sine', 0.13, null, 0.12);
   }
+  // Meter-ready chime: two quick rising notes when a fighter crosses 50.
+  ready() {
+    this.tone(990, 0.07, 'sine', 0.14);
+    this.tone(1320, 0.1, 'sine', 0.14, null, 0.08);
+  }
+  // Dash whoosh: a short filtered-noise rush.
+  whoosh() { this.noise(0.15, 0.14, 2000); }
   click() { this.tone(700, 0.05, 'square', 0.08); }
 
   // A spare 16-step loop: low bass line plus a hat tick. Quiet on purpose.

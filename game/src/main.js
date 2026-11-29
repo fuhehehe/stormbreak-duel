@@ -42,6 +42,8 @@ export class Game {
     this.ghost = [100, 100];
     this.banner = null;
     this.frozen = false;
+    this.flashT = 0;
+    this.firstHitDone = false;
     this.acc = 0;
     this.lastTs = 0;
     bindKeyboard();
@@ -78,6 +80,7 @@ export class Game {
     this.timerFrames = ROUND_SECONDS * 60;
     this.state = 'intro';
     this.introT = 70;
+    this.firstHitDone = false;
     this.banner = {
       text: `ROUND ${this.round}`,
       sub: this.round === 1 ? 'First to 2 rounds takes the match' : null,
@@ -168,6 +171,7 @@ export class Game {
       if (this.banner.life <= 0) this.banner = null;
     }
     if (this.shakeT > 0) this.shakeT--;
+    if (this.flashT > 0) this.flashT--;
   }
 
   playStateSounds(f, prev) {
@@ -175,6 +179,7 @@ export class Game {
       if (f.attackKind === 'special') this.sound.special();
       else this.sound.swing();
     }
+    if (f.dashT > 0 && prev.dashT <= 0) this.sound.whoosh();
     if (f.state === 'jump' && prev.state !== 'jump') this.sound.jump();
     if (!prev.onGround && f.onGround) {
       this.sound.land();
@@ -205,7 +210,7 @@ export class Game {
         this.particles.push({
           x: s.x, y: s.y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp,
           life: Math.floor(rand(14, 24)), maxLife: 24, kind: 'spark',
-          color: colors[i % colors.length], size: rand(10, 18), seed: rand(0, Math.PI),
+          color: colors[i % colors.length], size: rand(14, 26), seed: rand(0, Math.PI),
         });
       }
     }
@@ -218,6 +223,7 @@ export class Game {
     for (const p of fx.popups) {
       this.popups.push({ ...p, maxLife: p.life });
     }
+    if (fx.flash > 0) this.flashT = Math.max(this.flashT, fx.flash);
     if (fx.ko) {
       this.sound.ko();
       this.slowmo = 45;
@@ -257,10 +263,11 @@ export class Game {
           this.endRoundByTime();
           break;
         }
-        for (const c of this.controls) c.update();
+        for (const c of this.controls) c.update(this.time);
         const [a, b] = this.fighters;
-        const prevA = { state: a.state, onGround: a.onGround };
-        const prevB = { state: b.state, onGround: b.onGround };
+        const prevA = { state: a.state, onGround: a.onGround, dashT: a.dashT };
+        const prevB = { state: b.state, onGround: b.onGround, dashT: b.dashT };
+        const metersBefore = [a.meter, b.meter];
         a.faceFoe(b);
         b.faceFoe(a);
         a.update(this.controls[0], b);
@@ -268,9 +275,23 @@ export class Game {
         separate(a, b);
         this.playStateSounds(a, prevA);
         this.playStateSounds(b, prevB);
-        const fx = { sparks: [], rings: [], popups: [], hitstop: 0, shake: 0, ko: false, sound: this.sound };
+        // Dash afterimages: a fading puff where the fighter just was.
+        for (const f of [a, b]) {
+          if (f.dashT > 0 && this.time % 2 === 0) {
+            this.particles.push({
+              x: f.x, y: f.y - f.h / 2, vx: 0, vy: 0,
+              life: 12, maxLife: 12, kind: 'dust', color: f.def.color, size: 12, seed: 0,
+            });
+          }
+        }
+        // Meter-ready chime: fires once, the frame a fighter crosses 50.
+        for (let i = 0; i < 2; i++) {
+          if (metersBefore[i] < 50 && this.fighters[i].meter >= 50) this.sound.ready();
+        }
+        const fx = { sparks: [], rings: [], popups: [], hitstop: 0, shake: 0, ko: false, flash: 0, firstHitDone: this.firstHitDone, sound: this.sound };
         resolveHits(a, b, fx);
         resolveHits(b, a, fx);
+        this.firstHitDone = fx.firstHitDone;
         this.applyFx(fx);
         if (fx.ko) this.endRoundByKo();
         break;

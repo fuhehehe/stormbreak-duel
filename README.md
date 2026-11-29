@@ -23,6 +23,8 @@ sound is synthesised with WebAudio.
 | Block | S (or hold away) | ↓ (or hold away) |
 | Light attack | F | , |
 | Heavy attack | G | . |
+| Air attack — attack in mid-air | F / G while jumping | , / . while jumping |
+| Dash — double-tap a direction | A A / D D | ← ← / → → |
 | Special (needs 50 meter) | H | / |
 
 Press Enter or click to start; press R after a match for a rematch.
@@ -30,9 +32,12 @@ Press Enter or click to start; press R after a match for a rematch.
 ## What is in the game
 
 - Light, heavy and special attacks with distinct reach, startup and
-  recovery; a special costs 50 meter and hits hardest.
+  recovery; a special costs 50 meter and hits hardest. Pressing light or
+  heavy in mid-air performs a downward air attack instead.
 - Blocking (hold the block key or hold away) with chip damage and blockstun.
 - Counter hits: catching the opponent in their startup deals 1.5× damage.
+  Every clean hit shows a floating damage number, and the first hit of a
+  round gets a FIRST HIT! callout.
 - Hitstop freeze frames, hit sparks, block sparks, shockwave rings, screen
   shake and a 60-second round timer. Timeout goes to the healthier fighter.
 - Best-of-3 rounds, combo counter, super meter, round pips, and a title

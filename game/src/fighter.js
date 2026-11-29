@@ -1,6 +1,6 @@
 // A fighter: position, physics, state machine, health and meter.
 // Pure logic — no DOM, no canvas — so it can be unit-tested in Node.
-import { VIEW, ATTACKS, SPECIAL_COST, GRAVITY, attackTotal } from './config.js';
+import { VIEW, ATTACKS, SPECIAL_COST, GRAVITY, DASH, attackTotal } from './config.js';
 
 export class Fighter {
   constructor(def, x, facing) {
@@ -27,6 +27,8 @@ export class Fighter {
     this.combo = 0;
     this.comboT = 0;
     this.flash = 0;
+    this.dashT = 0;
+    this.dashDir = 0;
   }
 
   get busy() {
@@ -55,6 +57,8 @@ export class Fighter {
     this.combo = 0;
     this.comboT = 0;
     this.flash = 0;
+    this.dashT = 0;
+    this.dashDir = 0;
   }
 
   faceFoe(foe) {
@@ -65,14 +69,19 @@ export class Fighter {
 
   startAttack(kind) {
     if (this.state !== 'idle' && this.state !== 'walk' && this.state !== 'jump') return false;
+    // A special needs both feet on the ground and a full half-bar.
+    if (kind === 'special' && !this.onGround) return false;
     if (kind === 'special' && this.meter < SPECIAL_COST) return false;
     if (kind === 'special') this.meter -= SPECIAL_COST;
+    // Light or heavy pressed mid-air becomes a downward air chop instead.
+    if (!this.onGround && (kind === 'light' || kind === 'heavy')) kind = 'air';
     this.state = 'attack';
     this.stateT = 0;
     this.attackKind = kind;
     this.attackT = 0;
     this.attackUid++;
     this.vx = 0;
+    this.dashT = 0;
     return true;
   }
 
@@ -160,6 +169,15 @@ export class Fighter {
       case 'jump':
       case 'idle':
       case 'walk': {
+        // Dash: a double-tap starts a short burst, only from the ground.
+        // (dash is 0 when idle, so a missing field is treated as no dash.)
+        if (controls.dash) {
+          if (this.onGround && (this.state === 'idle' || this.state === 'walk') && this.dashT <= 0) {
+            this.dashDir = controls.dash;
+            this.dashT = DASH.frames;
+          }
+          controls.dash = 0;
+        }
         // Walk.
         const axis = controls.axis();
         if (this.state !== 'jump') {
@@ -173,6 +191,11 @@ export class Fighter {
           }
         } else {
           this.vx = axis * this.def.walk * 0.85;
+        }
+        // A dash overrides normal horizontal speed while it lasts.
+        if (this.dashT > 0) {
+          this.dashT--;
+          this.vx = this.dashDir * this.def.walk * DASH.speedMul;
         }
         // Block: hold the block key, or hold away from the opponent.
         const away = (foe.x < this.x && controls.right) || (foe.x > this.x && controls.left);

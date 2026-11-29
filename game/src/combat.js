@@ -51,7 +51,7 @@ export function resolveHits(att, def, fx) {
   if (blocking) {
     def.applyBlock(a.chip, a.blockstun, a.push, dir);
     fx.hitstop = Math.max(fx.hitstop, 2);
-    fx.sparks.push({ x: contactX, y: contactY, kind: 'block', n: 8 });
+    fx.sparks.push({ x: contactX, y: contactY, kind: 'block', n: 12 });
     fx.sound.block();
     att.meter = Math.min(100, att.meter + 3);
     return;
@@ -67,12 +67,25 @@ export function resolveHits(att, def, fx) {
   att.meter = Math.min(100, att.meter + a.meterGain);
   fx.hitstop = Math.max(fx.hitstop, a.hitstop);
   fx.shake = Math.max(fx.shake, att.attackKind === 'light' ? 2 : att.attackKind === 'heavy' ? 4 : 7);
-  fx.sparks.push({ x: contactX, y: contactY, kind: att.attackKind === 'special' ? 'special' : 'hit', n: counter ? 16 : 12 });
+  fx.sparks.push({ x: contactX, y: contactY, kind: att.attackKind === 'special' ? 'special' : 'hit', n: counter ? 24 : 18 });
   fx.sound.hit(att.attackKind === 'light' ? 0.8 : att.attackKind === 'heavy' ? 1.1 : 1.4);
+  // Floating damage number, so every hit reads at a glance. Counters pay
+  // 1.5x, so their number shows in gold.
+  fx.popups.push({ x: contactX, y: contactY - 70, text: `-${dmg}`, color: counter ? '#ffd23f' : '#ffffff', life: 40 });
   if (counter) fx.popups.push({ x: contactX, y: contactY - 46, text: 'COUNTER!', color: '#ffd23f', life: 50 });
+  // The very first clean hit of the round gets a callout.
+  if (!fx.firstHitDone) {
+    fx.popups.push({ x: 640, y: 220, text: 'FIRST HIT!', color: '#ffffff', life: 55 });
+    fx.firstHitDone = true;
+  }
   if (att.attackKind === 'special') {
     fx.rings.push({ x: att.x + dir * 60, y: att.y, r: 12, max: 190 });
     fx.sound.special();
+    fx.flash = 6;
+  }
+  // A heavy hit lands with its own smaller shockwave ring.
+  if (att.attackKind === 'heavy') {
+    fx.rings.push({ x: contactX, y: contactY, r: 8, max: 120 });
   }
   if (def.health <= 0) {
     def.knockOut();

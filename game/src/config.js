@@ -7,6 +7,9 @@ export const ROUNDS_TO_WIN = 2;
 export const SPECIAL_COST = 50;
 export const GRAVITY = 0.7;
 
+// Dash: double-tap a direction within this many frames to burst forward.
+export const DASH = { window: 12, frames: 10, speedMul: 3 };
+
 export const KEYS = {
   P1: {
     left: 'KeyA', right: 'KeyD', jump: 'KeyW', block: 'KeyS',
@@ -24,6 +27,9 @@ export const ATTACKS = {
   light: { startup: 6, active: 3, recover: 9, hitstun: 13, blockstun: 7, push: 2.6, hitstop: 4, meterGain: 7, lunge: 2.2, chip: 1 },
   heavy: { startup: 12, active: 4, recover: 17, hitstun: 19, blockstun: 11, push: 5.0, hitstop: 6, meterGain: 10, lunge: 3.4, chip: 1 },
   special: { startup: 14, active: 6, recover: 24, hitstun: 27, blockstun: 15, push: 8.0, hitstop: 9, meterGain: 14, lunge: 7.0, chip: 3 },
+  // Air attack: a downward chop, only available while airborne. Shorter
+  // reach than a grounded heavy, but it lets a jump-in stay threatening.
+  air: { startup: 7, active: 4, recover: 12, hitstun: 16, blockstun: 9, push: 4.0, hitstop: 5, meterGain: 8, lunge: 1.5, chip: 1 },
 };
 
 export function attackTotal(kind) {
@@ -36,9 +42,9 @@ export const FIGHTER_DEFS = {
     id: 'vera', name: 'VERA', epithet: 'Storm Lance',
     color: '#2fd8cf', dark: '#0d6f74', light: '#b9fff6',
     skin: '#f2c79b', hair: '#eef6ff',
-    w: 56, h: 152, walk: 4.4, jumpV: -13.6,
-    reach: { light: 100, heavy: 126, special: 235 },
-    power: { light: 5, heavy: 10, special: 16 },
+    w: 64, h: 190, walk: 4.8, jumpV: -14.6,
+    reach: { light: 125, heavy: 155, special: 290, air: 120 },
+    power: { light: 5, heavy: 10, special: 16, air: 7 },
     specialName: 'GALE RUSH',
     blurb: 'A sky-priestess duellist. Fast feet, long lance, light hits.',
   },
@@ -46,9 +52,9 @@ export const FIGHTER_DEFS = {
     id: 'grom', name: 'GROM', epithet: 'Stone Maul',
     color: '#ff7a2f', dark: '#8a3c10', light: '#ffd2a8',
     skin: '#d8a06a', hair: '#3a2a1c',
-    w: 86, h: 168, walk: 2.9, jumpV: -12.4,
-    reach: { light: 74, heavy: 98, special: 150 },
-    power: { light: 7, heavy: 13, special: 20 },
+    w: 96, h: 208, walk: 3.2, jumpV: -13.4,
+    reach: { light: 92, heavy: 122, special: 185, air: 95 },
+    power: { light: 7, heavy: 13, special: 20, air: 9 },
     specialName: 'QUAKE SLAM',
     blurb: 'A quarry-born brawler. Slow, heavy, and impossible to ignore.',
   },
