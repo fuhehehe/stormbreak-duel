@@ -518,7 +518,7 @@ function drawHUD(ctx, g) {
   drawPortrait(ctx, a.def, 66, 45, 15);
   drawPortrait(ctx, b.def, 1214, 45, 15);
   text(ctx, `${a.name} — ${a.def.epithet}`, 40, 20, 15, '#ffffff', 'left');
-  text(ctx, `${b.name} — ${b.def.epithet}`, 1240, 20, 15, '#ffffff', 'right');
+  text(ctx, `${b.name} — ${b.def.epithet}${g.mode === 'cpu' ? ' · CPU' : ''}`, 1240, 20, 15, '#ffffff', 'right');
   // Round pips.
   for (let i = 0; i < 2; i++) {
     circle(ctx, 56 + i * 26, 70, 8, i < a.roundsWon ? '#ffd23f' : 'rgba(255,255,255,0.25)');
@@ -585,22 +585,66 @@ function drawHUD(ctx, g) {
 function drawTitle(ctx, g) {
   ctx.fillStyle = 'rgba(12,8,24,0.45)';
   ctx.fillRect(0, 0, VIEW.W, VIEW.H);
-  outlinedText(ctx, 'STORMBREAK', 640, 128, 76, '#ffd23f');
-  outlinedText(ctx, 'ARENA', 640, 204, 76, '#2fd8cf');
-  text(ctx, 'A two-player duel — first to 2 rounds takes the match', 640, 262, 19, '#ffffff');
+  outlinedText(ctx, 'STORMBREAK', 640, 112, 76, '#ffd23f');
+  outlinedText(ctx, 'ARENA', 640, 186, 76, '#2fd8cf');
+  text(ctx, '1P vs CPU or 2P duel — first to 2 rounds takes the match', 640, 238, 19, '#ffffff');
+  // Mode select: two chips, the chosen one lit gold. Keys 1 and 2 pick.
+  const modes = [
+    { label: '1 · 1P VS CPU', mode: 'cpu', cx: 535 },
+    { label: '2 · 2P DUEL', mode: 'versus', cx: 745 },
+  ];
+  for (const m of modes) {
+    const selected = g.mode === m.mode;
+    ctx.fillStyle = selected ? 'rgba(255,210,63,0.20)' : 'rgba(12,10,20,0.65)';
+    ctx.fillRect(m.cx - 95, 268, 190, 44);
+    ctx.strokeStyle = selected ? '#ffd23f' : 'rgba(255,255,255,0.30)';
+    ctx.lineWidth = selected ? 3 : 2;
+    ctx.strokeRect(m.cx - 95, 268, 190, 44);
+    text(ctx, m.label, m.cx, 291, 18, selected ? '#ffd23f' : 'rgba(255,255,255,0.75)');
+  }
+  // Difficulty row, only in CPU mode: EASY / NORMAL / HARD, D cycles.
+  if (g.mode === 'cpu') {
+    text(ctx, 'DIFFICULTY', 428, 336, 14, 'rgba(255,255,255,0.65)', 'right');
+    const levels = [
+      { label: 'EASY', cx: 520 },
+      { label: 'NORMAL', cx: 640 },
+      { label: 'HARD', cx: 760 },
+    ];
+    for (const lv of levels) {
+      const selected = g.difficulty === lv.label.toLowerCase();
+      ctx.fillStyle = selected ? 'rgba(255,210,63,0.20)' : 'rgba(12,10,20,0.65)';
+      ctx.fillRect(lv.cx - 55, 322, 110, 28);
+      ctx.strokeStyle = selected ? '#ffd23f' : 'rgba(255,255,255,0.25)';
+      ctx.lineWidth = selected ? 2 : 1;
+      ctx.strokeRect(lv.cx - 55, 322, 110, 28);
+      text(ctx, lv.label, lv.cx, 337, 14, selected ? '#ffd23f' : 'rgba(255,255,255,0.7)');
+    }
+    text(ctx, 'D to change', 830, 336, 13, 'rgba(255,255,255,0.55)', 'left');
+  }
   // Control cards on the flanks, leaving the two fighters visible
-  // facing off in the centre of the stage.
-  for (const [x, title, lines, color] of [
-    [190, 'PLAYER 1 — VERA', ['Move  A / D', 'Jump  W', 'Block  S', 'Light  F', 'Heavy  G', 'Special  H'], '#2fd8cf'],
-    [1090, 'PLAYER 2 — GROM', ['Move  LEFT / RIGHT', 'Jump  UP', 'Block  DOWN', 'Light  ,', 'Heavy  .', 'Special  /'], '#ff7a2f'],
+  // facing off in the centre of the stage. Each card lists the moves
+  // with their damage, so the match-up reads at a glance.
+  const [fa, fb] = g.fighters;
+  for (const [x, title, keys, def, color] of [
+    [190, 'PLAYER 1 — VERA', ['A / D', 'W', 'S', 'F', 'G', 'H'], fa.def, '#2fd8cf'],
+    [1090, 'PLAYER 2 — GROM', ['LEFT / RIGHT', 'UP', 'DOWN', ',', '.', '/'], fb.def, '#ff7a2f'],
   ]) {
+    const lines = [
+      `Move  ${keys[0]}`,
+      `Jump  ${keys[1]}`,
+      `Block  ${keys[2]}`,
+      `Light  ${keys[3]} · ${def.power.light} dmg`,
+      `Heavy  ${keys[4]} · ${def.power.heavy} dmg`,
+      `Special  ${keys[5]} · ${def.power.special} dmg`,
+      'Air: jump + attack',
+    ];
     ctx.fillStyle = 'rgba(12,10,20,0.72)';
-    ctx.fillRect(x - 150, 380, 300, 200);
+    ctx.fillRect(x - 150, 380, 300, 220);
     ctx.strokeStyle = color;
     ctx.lineWidth = 3;
-    ctx.strokeRect(x - 150, 380, 300, 200);
+    ctx.strokeRect(x - 150, 380, 300, 220);
     text(ctx, title, x, 404, 18, color);
-    lines.forEach((ln, i) => text(ctx, ln, x, 432 + i * 22, 15, '#ffffff'));
+    lines.forEach((ln, i) => text(ctx, ln, x, 430 + i * 21, 15, '#ffffff'));
   }
   const blink = 0.6 + 0.4 * Math.sin(g.time * 0.1);
   ctx.globalAlpha = blink;
@@ -642,5 +686,13 @@ export function drawGame(ctx, g) {
     drawTitle(ctx, g);
   } else if (g.state === 'matchEnd') {
     drawMatchEnd(ctx, g);
+  }
+  // Pause overlay: dim the arena and say so, so a paused frame never
+  // reads as a frozen game.
+  if (g.paused) {
+    ctx.fillStyle = 'rgba(12,8,24,0.55)';
+    ctx.fillRect(0, 0, VIEW.W, VIEW.H);
+    outlinedText(ctx, 'PAUSED', 640, 330, 64, '#ffffff');
+    text(ctx, 'Press P to resume', 640, 400, 22, '#ffe9b0');
   }
 }

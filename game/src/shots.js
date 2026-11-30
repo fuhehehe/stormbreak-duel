@@ -8,28 +8,36 @@ export function applyShot(g, n) {
 
   if (n === 1) {
     // Title screen: both fighters idle, facing off in the centre gap
-    // between the two control cards.
+    // between the two control cards, CPU mode selected at NORMAL.
     g.state = 'title';
+    g.mode = 'cpu';
+    g.difficulty = 'normal';
     a.reset(540, 1);
     b.reset(740, -1);
     return;
   }
 
   if (n === 2) {
-    // Mid-fight: Vera's light lance thrust lands on Grom.
+    // Mid-fight against the CPU: Vera jumps in with an overhead air chop
+    // and catches Grom clean. Her feet are off the ground, the lance
+    // points down-forward onto Grom's chest.
     g.state = 'fight';
+    g.mode = 'cpu';
+    g.difficulty = 'normal';
     g.round = 1;
     g.timerFrames = 47 * 60;
-    a.reset(600, 1);
-    b.reset(700, -1);
+    a.reset(640, 1);
+    b.reset(720, -1);
     a.health = 82;
     b.health = 64;
     a.meter = 35;
     b.meter = 60;
     g.ghost = [82, 78];
+    a.y = 500;
+    a.onGround = false;
     a.state = 'attack';
-    a.attackKind = 'light';
-    a.attackT = 7;
+    a.attackKind = 'air';
+    a.attackT = 8;
     a.attackUid = 3;
     a.combo = 2;
     a.comboT = 50;
@@ -41,13 +49,13 @@ export function applyShot(g, n) {
     for (let i = 0; i < 18; i++) {
       const ang = (i * Math.PI) / 9;
       g.particles.push({
-        x: 658, y: 489, vx: Math.cos(ang) * 4, vy: Math.sin(ang) * 4,
+        x: 740, y: 500, vx: Math.cos(ang) * 4, vy: Math.sin(ang) * 4,
         life: 20, maxLife: 24, kind: 'spark',
         color: ['#ffd23f', '#ff7a2f', '#ffffff'][i % 3], size: 20, seed: ang,
       });
     }
     // Damage number floating above the impact, next to the 2 HITS! callout.
-    g.popups = [{ x: 658, y: 419, text: '-5', color: '#ffffff', life: 40, maxLife: 40 }];
+    g.popups = [{ x: 740, y: 430, text: '-7', color: '#ffffff', life: 40, maxLife: 40 }];
     return;
   }
 

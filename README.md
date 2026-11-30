@@ -28,6 +28,16 @@ sound is synthesised with WebAudio.
 | Special (needs 50 meter) | H | / |
 
 Press Enter or click to start; press R after a match for a rematch.
+Press P or Escape to pause a fight.
+
+## Modes
+
+- **1P vs CPU** (default): fight Grom, driven by a CPU opponent with
+  three difficulties — EASY, NORMAL and HARD. The CPU walks in, blocks
+  telegraphed swings, punishes whiffed attacks, jumps out of corners and
+  spends a full meter on a special. Pick the mode with 1 / 2 on the title
+  screen and the difficulty with D.
+- **2P duel**: two players share the keyboard, as the table below shows.
 
 ## What is in the game
 
@@ -42,12 +52,15 @@ Press Enter or click to start; press R after a match for a rematch.
   shake and a 60-second round timer. Timeout goes to the healthier fighter.
 - Best-of-3 rounds, combo counter, super meter, round pips, and a title
   screen, round banners, K.O. slow-motion and a match-end screen.
+- A CPU opponent (three difficulties) so the game is playable alone, a
+  pause key, and a move list with damage on the title screen.
 - Synthesised sound effects and a quiet bass-and-hat music loop.
 
 ## Layout
 
 - `game/index.html` — page shell, loads the game.
 - `game/src/config.js` — arena, fighters, keys and balance numbers.
+- `game/src/ai.js` — CPU opponent: reaction-timed brain and controls.
 - `game/src/input.js` — keyboard state, edge detection and input buffer.
 - `game/src/audio.js` — WebAudio sound effects and music.
 - `game/src/fighter.js` — fighter state machine, physics, health, meter.

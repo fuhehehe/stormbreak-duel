@@ -5,6 +5,7 @@ import { bindKeyboard, endFrame, Controls } from './input.js';
 import { SoundBank } from './audio.js';
 import { Fighter } from './fighter.js';
 import { resolveHits, separate } from './combat.js';
+import { AiControls, AI_LEVEL_NAMES } from './ai.js';
 import { drawGame } from './render.js';
 import { applyShot } from './shots.js';
 
@@ -25,6 +26,13 @@ export class Game {
       new Fighter(FIGHTER_DEFS.grom, 860, -1),
     ];
     this.state = 'title';
+    // Mode: 'cpu' (one player against the machine) or 'versus' (two
+    // players sharing the keyboard). CPU is the default, so the game is
+    // playable the moment it opens, alone or with a friend.
+    this.mode = 'cpu';
+    this.difficulty = 'normal';
+    // Pause: P or Escape freezes a fight; the same key resumes it.
+    this.paused = false;
     this.time = 0;
     this.round = 1;
     this.timerFrames = ROUND_SECONDS * 60;
@@ -69,7 +77,18 @@ export class Game {
     this.fighters[0].roundsWon = 0;
     this.fighters[1].roundsWon = 0;
     this.round = 1;
+    // Player 2 is the machine in CPU mode, a second keyboard in versus.
+    this.controls = this.mode === 'cpu'
+      ? [new Controls(KEYS.P1), new AiControls(this.difficulty, this.fighters[1], this.fighters[0])]
+      : [new Controls(KEYS.P1), new Controls(KEYS.P2)];
     this.startRound();
+  }
+
+  // Cycle the CPU difficulty: easy -> normal -> hard -> easy.
+  cycleDifficulty() {
+    const i = AI_LEVEL_NAMES.indexOf(this.difficulty);
+    this.difficulty = AI_LEVEL_NAMES[(i + 1) % AI_LEVEL_NAMES.length];
+    this.sound.click();
   }
 
   startRound() {
@@ -232,11 +251,33 @@ export class Game {
 
   update() {
     this.time++;
+    // Pause: P or Escape freezes the fight; the same key resumes it.
+    // The fighters hold still while paused, so a break never costs a round.
+    if (this.paused) {
+      if (Controls.pressed('KeyP') || Controls.pressed('Escape')) this.paused = false;
+      return;
+    }
+    if ((this.state === 'fight' || this.state === 'intro') &&
+      (Controls.pressed('KeyP') || Controls.pressed('Escape'))) {
+      this.paused = true;
+      return;
+    }
     if (this.frozen) return;
     this.updateFx();
 
     switch (this.state) {
       case 'title': {
+        if (Controls.pressed('Digit1') && this.mode !== 'cpu') {
+          this.mode = 'cpu';
+          this.sound.ensure();
+          this.sound.click();
+        }
+        if (Controls.pressed('Digit2') && this.mode !== 'versus') {
+          this.mode = 'versus';
+          this.sound.ensure();
+          this.sound.click();
+        }
+        if (this.mode === 'cpu' && Controls.pressed('KeyD')) this.cycleDifficulty();
         if (Controls.pressed('Enter')) this.pressStart();
         break;
       }
